@@ -1,0 +1,30 @@
+#!/bin/bash
+
+# Universal wrapper script for dependency checker
+# Detects the operating system and runs the appropriate script
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Detect OS
+case "$(uname -s)" in
+    Linux*)
+        exec "$SCRIPT_DIR/utils/check-deps.sh" "$@"
+        ;;
+    Darwin*)
+        exec "$SCRIPT_DIR/utils/check-deps.sh" "$@"
+        ;;
+    CYGWIN*|MINGW*|MSYS*)
+        # Windows (Git Bash, MSYS2, Cygwin)
+        if command -v powershell.exe &> /dev/null; then
+            exec powershell.exe -ExecutionPolicy Bypass -File "$SCRIPT_DIR/utils/check-deps.ps1" "$@"
+        else
+            # Fallback to bash script
+            exec "$SCRIPT_DIR/utils/check-deps.sh" "$@"
+        fi
+        ;;
+    *)
+        # Unknown OS, try bash script
+        echo "Unknown operating system, attempting to run bash script..."
+        exec "$SCRIPT_DIR/utils/check-deps.sh" "$@"
+        ;;
+esac
