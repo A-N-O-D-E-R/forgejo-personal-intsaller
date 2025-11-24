@@ -1,5 +1,5 @@
 services:
-  server:
+  forgejo:
     image: codeberg.org/forgejo/forgejo:12.0.1@sha256:f5ee3fc67479c4015002b6b756ad7980cd8642f45376fc9cd073969c3292530b
     container_name: forgejo-server
     restart: always
@@ -11,11 +11,15 @@ services:
       - FORGEJO__database__USER=forgejo
       - FORGEJO__database__PASSWD=${FORGEJO_DATABASE_PASSWORD}
     volumes:
-      - /mnt/user/appdata/forgejo/data:/data
-    ports:
-      - 3205:3000
+      - ${BASE_DIR}/forgejo/data:/data
     depends_on:
       - database
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.forgejo.entrypoints=websecure"
+      - "traefik.http.routers.forgejo.rule=Host(`git.anode.com`)"
+      # Service (forgejo listens on 3000)
+      - "traefik.http.services.forgejo.loadbalancer.server.port=3000"
 
   database:
     image: postgres:17.5@sha256:864831322bf2520e7d03d899b01b542de6de9ece6fe29c89f19dc5e1d5568ccf
@@ -26,4 +30,11 @@ services:
       - POSTGRES_USER=forgejo
       - POSTGRES_PASSWORD=${FORGEJO_DATABASE_PASSWORD}
     volumes:
-      - /mnt/user/appdata/forgejo/database:/var/lib/postgresql/data
+      - ${BASE_DIR}/forgejo/database:/var/lib/postgresql/data
+      
+
+networks:
+  default:
+    external: true
+    name: traefik-network
+
